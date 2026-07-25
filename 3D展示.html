@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>低空遥感无人机 · 结构展示</title>
+
+    <style>
+        /* ===== 全局重置 & 苹果风格 ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #0a0a0f;
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* ===== 3D 容器 ===== */
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        /* ===== 顶部标题 (苹果风格) ===== */
+        #header {
+            position: fixed;
+            top: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            text-align: center;
+            pointer-events: none;
+            background: rgba(10, 10, 15, 0.55);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 10px 28px 8px 28px;
+            border-radius: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.6);
+        }
+        #header h1 {
+            font-size: 20px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            color: #fff;
+            margin: 0;
+        }
+        #header .subhead {
+            font-size: 12px;
+            font-weight: 400;
+            color: rgba(255, 255, 255, 0.45);
+            letter-spacing: 0.3px;
+            margin-top: 1px;
+        }
+
+        /* ===== 右侧信息面板 (毛玻璃卡片) ===== */
+        #info-panel {
+            position: fixed;
+            top: 90px;
+            right: 24px;
+            width: 300px;
+            max-height: calc(100vh - 140px);
+            background: rgba(20, 20, 28, 0.68);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 24px;
+            padding: 20px 18px 16px 18px;
+            z-index: 15;
+            box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.8);
+            overflow-y: auto;
+            transition: transform 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.3s ease;
+        }
+        #info-panel::-webkit-scrollbar {
+            width: 2px;
+        }
+        #info-panel::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 10px;
+        }
+
+        #info-panel .panel-title {
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.6px;
+            color: rgba(255, 255, 255, 0.5);
+            text-transform: uppercase;
+            margin-bottom: 14px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .part-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 10px 12px;
+            margin-bottom: 4px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.02);
+            transition: background 0.2s, transform 0.12s;
+            cursor: default;
+        }
+        .part-item:hover {
+            background: rgba(255, 255, 255, 0.06);
+            transform: scale(1.01);
+        }
+
+        .color-dot {
+            flex-shrink: 0;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            margin-top: 2px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .part-content {
+            flex: 1;
+            min-width: 0;
+        }
+        .part-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #fff;
+            line-height: 1.3;
+        }
+        .part-desc {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.5);
+            line-height: 1.4;
+            margin-top: 2px;
+        }
+
+        /* ===== 底部提示 (轻量) ===== */
+        #hint {
+            position: fixed;
+            bottom: 28px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 5;
+            font-size: 12px;
+            font-weight: 400;
+            color: rgba(255, 255, 255, 0.2);
+            background: rgba(0, 0, 0, 0.25);
+            backdrop-filter: blur(8px);
+            padding: 5px 18px;
+            border-radius: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            pointer-events: none;
+            white-space: nowrap;
+            letter-spacing: 0.3px;
+        }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 820px) {
+            #header {
+                top: 16px;
+                padding: 8px 20px 6px 20px;
+            }
+            #header h1 {
+                font-size: 17px;
+            }
+            #header .subhead {
+                font-size: 11px;
+            }
+            #info-panel {
+                top: auto;
+                bottom: 0;
+                right: 0;
+                left: 0;
+                width: 100%;
+                max-height: 42vh;
+                border-radius: 24px 24px 0 0;
+                padding: 16px 16px 12px 16px;
+                background: rgba(10, 10, 15, 0.88);
+                backdrop-filter: blur(28px);
+                border-top: 1px solid rgba(255, 255, 255, 0.05);
+            }
+            .part-item {
+                padding: 7px 10px;
+            }
+            .part-name {
+                font-size: 13px;
+            }
+            .part-desc {
+                font-size: 11px;
+            }
+            #hint {
+                bottom: calc(42vh + 16px);
+                font-size: 10px;
+                padding: 4px 14px;
+                white-space: normal;
+            }
+        }
+        @media (max-width: 480px) {
+            #header {
+                top: 10px;
+                padding: 6px 14px 4px 14px;
+            }
+            #header h1 {
+                font-size: 14px;
+            }
+            #header .subhead {
+                font-size: 10px;
+            }
+            #info-panel {
+                max-height: 48vh;
+                padding: 12px 12px 10px 12px;
+            }
+            .part-item {
+                padding: 5px 8px;
+                gap: 8px;
+            }
+            .color-dot {
+                width: 10px;
+                height: 10px;
+            }
+            .part-name {
+                font-size: 12px;
+            }
+            .part-desc {
+                font-size: 10px;
+            }
+            #hint {
+                bottom: calc(48vh + 12px);
+                font-size: 9px;
+                padding: 3px 10px;
+            }
+        }
+
+        /* ===== 加载 ===== */
+        #loading {
+            position: fixed;
+            inset: 0;
+            z-index: 999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #0a0a0f;
+            color: rgba(255, 255, 255, 0.3);
+            font-size: 14px;
+            font-weight: 400;
+            letter-spacing: 0.5px;
+            transition: opacity 0.8s ease;
+        }
+        #loading.hide {
+            opacity: 0;
+            pointer-events: none;
+        }
+        #loading .spinner {
+            width: 26px;
+            height: 26px;
+            border: 2.5px solid rgba(255, 255, 255, 0.06);
+            border-top-color: #6a8fc0;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 12px;
+        }
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 加载 -->
+    <div id="loading">
+        <div class="spinner"></div>
+        <span>加载中 ...</span>
+    </div>
+
+    <!-- 3D 容器 -->
+    <div id="canvas-container"></div>
+
+    <!-- 顶部标题 -->
+    <div id="header">
+        <h1>🛩 低空遥感无人机</h1>
+        <div class="subhead">德清地信 · 智能感知平台</div>
+    </div>
+
+    <!-- 右侧面板 -->
+    <div id="info-panel">
+        <div class="panel-title">部件结构与功能</div>
+        <div id="part-list"></div>
+    </div>
+
+    <!-- 底部提示 -->
+    <div id="hint">🖱 拖拽旋转 · 滚轮缩放 · 自动旋转中</div>
+
+    <!-- ===== Three.js 入口 ===== -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.163.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.163.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        // ============================================================
+        // 导入
+        // ============================================================
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+        // ============================================================
+        // 部件数据 (颜色与说明)
+        // ============================================================
+        const PART_DATA = [{
+            id: 'body',
+            name: '机身 / 机架',
+            desc: '承载所有部件，提供结构强度与空气动力学外形',
+            color: '#7f8c8d',
+            labelPos: [0, 0.45, 0]
+        }, {
+            id: 'rotor',
+            name: '旋翼系统 (电机+桨叶)',
+            desc: '提供升力和飞行动力，决定飞行稳定性与载重能力',
+            color: '#4a90d9',
+            labelPos: [-1.15, 0.55, 1.15]
+        }, {
+            id: 'flightCtrl',
+            name: '飞控模块',
+            desc: '处理传感器数据，控制飞行姿态与航线',
+            color: '#f39c12',
+            labelPos: [0.45, 0.35, 0.25]
+        }, {
+            id: 'gps',
+            name: '定位与通信模块',
+            desc: 'GPS / GNSS + 数传电台，实现厘米级定位',
+            color: '#e74c3c',
+            labelPos: [0, 0.65, -0.35]
+        }, {
+            id: 'payload',
+            name: '任务载荷舱',
+            desc: '挂载摄像头 / 激光雷达 / 热红外传感器，执行数据采集',
+            color: '#e67e22',
+            labelPos: [0, -0.55, 0.1]
+        }, {
+            id: 'power',
+            name: '电源系统',
+            desc: '动力电池为全机供能，决定续航时间与作业范围',
+            color: '#2ecc71',
+            labelPos: [-0.15, -0.45, -0.25]
+        }];
+
+        // ============================================================
+        // DOM 引用
+        // ============================================================
+        const container = document.getElementById('canvas-container');
+        const loading = document.getElementById('loading');
+        const partListEl = document.getElementById('part-list');
+
+        // 生成右侧面板列表
+        PART_DATA.forEach(p => {
+            const item = document.createElement('div');
+            item.className = 'part-item';
+            item.innerHTML = `
+                <div class="color-dot" style="background:${p.color};"></div>
+                <div class="part-content">
+                    <div class="part-name">${p.name}</div>
+                    <div class="part-desc">${p.desc}</div>
+                </div>
+            `;
+            partListEl.appendChild(item);
+        });
+
+        // ============================================================
+        // 场景 / 相机 / 渲染器
+        // ============================================================
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0a0a0f);
+
+        // --- 相机 ---
+        const camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.1, 100);
+        camera.position.set(4.2, 2.8, 5.5);
+        camera.lookAt(0, 0, 0);
+
+        // --- WebGL渲染器 ---
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.2;
+        container.appendChild(renderer.domElement);
+
+        // --- CSS2D渲染器 (标签) ---
+        const labelRenderer = new CSS2DRenderer();
+        labelRenderer.setSize(container.clientWidth, container.clientHeight);
+        labelRenderer.domElement.style.position = 'absolute';
+        labelRenderer.domElement.style.top = '0';
+        labelRenderer.domElement.style.left = '0';
+        labelRenderer.domElement.style.pointerEvents = 'none';
+        container.appendChild(labelRenderer.domElement);
+
+        // ============================================================
+        // 控制器 (带自动旋转)
+        // ============================================================
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.08;
+        controls.autoRotate = true;
+        controls.autoRotateSpeed = 2.2;
+        controls.minDistance = 2.2;
+        controls.maxDistance = 12;
+        controls.target.set(0, 0.05, 0);
+        controls.update();
+
+        // ============================================================
+        // 灯光
+        // ============================================================
+        const ambient = new THREE.AmbientLight(0x404060, 0.6);
+        scene.add(ambient);
+
+        const mainLight = new THREE.DirectionalLight(0xffeedd, 2.8);
+        mainLight.position.set(5, 10, 7);
+        mainLight.castShadow = true;
+        mainLight.shadow.mapSize.width = 1024;
+        mainLight.shadow.mapSize.height = 1024;
+        scene.add(mainLight);
+
+        const fillLight = new THREE.DirectionalLight(0x4488ff, 0.8);
+        fillLight.position.set(-4, 2, -5);
+        scene.add(fillLight);
+
+        const backLight = new THREE.DirectionalLight(0x8888ff, 0.5);
+        backLight.position.set(-2, 1, -6);
+        scene.add(backLight);
+
+        const rimLight = new THREE.DirectionalLight(0xffffff, 0.5);
+        rimLight.position.set(-3, 4, 5);
+        scene.add(rimLight);
+
+        // ============================================================
+        // 地面 (网格 + 微光)
+        // ============================================================
+        const gridHelper = new THREE.GridHelper(10, 20, 0x3a4a6a, 0x1a2a3a);
+        gridHelper.position.y = -0.6;
+        scene.add(gridHelper);
+
+        const groundGeo = new THREE.PlaneGeometry(12, 12);
+        const groundMat = new THREE.ShadowMaterial({
+            opacity: 0.25,
+            color: 0x000000,
+        });
+        const ground = new THREE.Mesh(groundGeo, groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = -0.6;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        // ============================================================
+        // 构建无人机模型
+        // ============================================================
+        const drone = new THREE.Group();
+
+        function makeMat(color, opts = {}) {
+            return new THREE.MeshStandardMaterial({
+                color: color,
+                roughness: opts.roughness ?? 0.4,
+                metalness: opts.metalness ?? 0.3,
+                transparent: opts.transparent ?? false,
+                opacity: opts.opacity ?? 1.0,
+                emissive: opts.emissive ?? 0x000000,
+                emissiveIntensity: opts.emissiveIntensity ?? 0,
+                ...opts
+            });
+        }
+
+        // 机身
+        const bodyMat = makeMat(0x6a7a8a, { roughness: 0.5, metalness: 0.2 });
+        const bodyGeo = new THREE.CylinderGeometry(0.65, 0.7, 0.22, 6);
+        const body = new THREE.Mesh(bodyGeo, bodyMat);
+        body.position.y = 0;
+        body.castShadow = true;
+        drone.add(body);
+
+        const ringMat = makeMat(0x4a6a9f, { roughness: 0.3, metalness: 0.5, emissive: 0x1a2a4f, emissiveIntensity: 0.15 });
+        const ringGeo = new THREE.TorusGeometry(0.6, 0.035, 16, 32);
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.position.y = 0.12;
+        ring.rotation.x = Math.PI / 2;
+        drone.add(ring);
+
+        const ring2 = ring.clone();
+        ring2.position.y = -0.12;
+        ring2.rotation.x = Math.PI / 2;
+        drone.add(ring2);
+
+        // 机臂
+        const armMat = makeMat(0x5a6a7a, { roughness: 0.5, metalness: 0.2 });
+        const armLength = 0.85;
+        const armHeight = 0.04;
+        const armThick = 0.07;
+
+        function addArm(angle) {
+            const armGeo = new THREE.BoxGeometry(armLength, armHeight, armThick);
+            const arm = new THREE.Mesh(armGeo, armMat);
+            const x = Math.sin(angle) * (0.3 + armLength / 2);
+            const z = Math.cos(angle) * (0.3 + armLength / 2);
+            arm.position.set(x, 0, z);
+            arm.rotation.y = -angle;
+            arm.castShadow = true;
+            drone.add(arm);
+        }
+        addArm(0);
+        addArm(Math.PI / 2);
+        addArm(Math.PI);
+        addArm(3 * Math.PI / 2);
+
+        // 电机
+        const motorMat = makeMat(0x2a4a7f, { roughness: 0.3, metalness: 0.6 });
+        const motorPositions = [
+            [-0.85, 0, 0.85],
+            [0.85, 0, 0.85],
+            [0.85, 0, -0.85],
+            [-0.85, 0, -0.85]
+        ];
+
+        motorPositions.forEach(pos => {
+            const motorGeo = new THREE.CylinderGeometry(0.16, 0.18, 0.18, 16);
+            const motor = new THREE.Mesh(motorGeo, motorMat);
+            motor.position.set(pos[0], 0.15, pos[2]);
+            motor.castShadow = true;
+            drone.add(motor);
+
+            const capMat = makeMat(0x3a5a8f, { roughness: 0.2, metalness: 0.5 });
+            const capGeo = new THREE.CylinderGeometry(0.12, 0.14, 0.04, 16);
+            const cap = new THREE.Mesh(capGeo, capMat);
+            cap.position.set(pos[0], 0.26, pos[2]);
+            drone.add(cap);
+        });
+
+        // 螺旋桨
+        const bladeMat = makeMat(0xd0d8e0, {
+            roughness: 0.3,
+            metalness: 0.1,
+            transparent: true,
+            opacity: 0.55
+        });
+        const bladeMat2 = makeMat(0xb0c0d0, {
+            roughness: 0.3,
+            metalness: 0.1,
+            transparent: true,
+            opacity: 0.45
+        });
+
+        const propellers = [];
+
+        motorPositions.forEach((pos, i) => {
+            const group = new THREE.Group();
+            group.position.set(pos[0], 0.35, pos[2]);
+
+            const bladeGeo = new THREE.BoxGeometry(0.55, 0.015, 0.08);
+            const b1 = new THREE.Mesh(bladeGeo, bladeMat);
+            b1.position.x = 0.28;
+            group.add(b1);
+            const b2 = new THREE.Mesh(bladeGeo, bladeMat2);
+            b2.position.x = -0.28;
+            group.add(b2);
+            const b3 = new THREE.Mesh(bladeGeo, bladeMat);
+            b3.position.z = 0.28;
+            b3.rotation.y = Math.PI / 2;
+            group.add(b3);
+            const b4 = new THREE.Mesh(bladeGeo, bladeMat2);
+            b4.position.z = -0.28;
+            b4.rotation.y = Math.PI / 2;
+            group.add(b4);
+
+            const hubMat = makeMat(0x4a4a5a, { roughness: 0.2, metalness: 0.4 });
+            const hubGeo = new THREE.CylinderGeometry(0.06, 0.07, 0.03, 12);
+            const hub = new THREE.Mesh(hubGeo, hubMat);
+            hub.position.y = 0;
+            group.add(hub);
+
+            drone.add(group);
+            propellers.push(group);
+        });
+
+        // 飞控模块
+        const fcMat = makeMat(0xf39c12, { roughness: 0.25, metalness: 0.4, emissive: 0xd4870a, emissiveIntensity: 0.08 });
+        const fcGeo = new THREE.BoxGeometry(0.18, 0.08, 0.14);
+        const fc = new THREE.Mesh(fcGeo, fcMat);
+        fc.position.set(0.22, 0.2, 0.1);
+        fc.castShadow = true;
+        drone.add(fc);
+
+        const antMat = makeMat(0xf1c40f, { roughness: 0.3, metalness: 0.3 });
+        const antGeo = new THREE.CylinderGeometry(0.01, 0.015, 0.1, 6);
+        const ant = new THREE.Mesh(antGeo, antMat);
+        ant.position.set(0.22, 0.28, 0.1);
+        drone.add(ant);
+
+        // GPS
+        const gpsMat = makeMat(0xe74c3c, { roughness: 0.2, metalness: 0.3, emissive: 0xc0392b, emissiveIntensity: 0.05 });
+        const gpsGeo = new THREE.CylinderGeometry(0.1, 0.12, 0.06, 12);
+        const gps = new THREE.Mesh(gpsGeo, gpsMat);
+        gps.position.set(0, 0.28, -0.22);
+        gps.castShadow = true;
+        drone.add(gps);
+
+        const domeMat = makeMat(0xec7063, { roughness: 0.1, metalness: 0.2 });
+        const domeGeo = new THREE.SphereGeometry(0.06, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+        const dome = new THREE.Mesh(domeGeo, domeMat);
+        dome.position.set(0, 0.34, -0.22);
+        dome.rotation.x = 0;
+        drone.add(dome);
+
+        // 任务载荷
+        const camMat = makeMat(0x1a1a2a, { roughness: 0.1, metalness: 0.8 });
+        const camGeo = new THREE.SphereGeometry(0.12, 16, 12);
+        const cam = new THREE.Mesh(camGeo, camMat);
+        cam.position.set(0, -0.22, 0.06);
+        cam.castShadow = true;
+        drone.add(cam);
+
+        const lensMat = makeMat(0x3498db, { roughness: 0.05, metalness: 0.1, emissive: 0x2980b9, emissiveIntensity: 0.1 });
+        const lensGeo = new THREE.CylinderGeometry(0.07, 0.09, 0.03, 16);
+        const lens = new THREE.Mesh(lensGeo, lensMat);
+        lens.position.set(0, -0.27, 0.06);
+        lens.rotation.x = 0;
+        drone.add(lens);
+
+        const ringCamMat = makeMat(0x7f8c8d, { roughness: 0.3, metalness: 0.4 });
+        const ringCamGeo = new THREE.TorusGeometry(0.08, 0.015, 12, 20);
+        const ringCam = new THREE.Mesh(ringCamGeo, ringCamMat);
+        ringCam.position.set(0, -0.27, 0.06);
+        ringCam.rotation.x = Math.PI / 2;
+        drone.add(ringCam);
+
+        // 电源
+        const battMat = makeMat(0x2ecc71, { roughness: 0.3, metalness: 0.2, emissive: 0x1a7a3a, emissiveIntensity: 0.05 });
+        const battGeo = new THREE.BoxGeometry(0.25, 0.06, 0.16);
+        const batt = new THREE.Mesh(battGeo, battMat);
+        batt.position.set(-0.1, -0.2, -0.12);
+        batt.castShadow = true;
+        drone.add(batt);
+
+        const ledMat = makeMat(0x2ecc71, { emissive: 0x2ecc71, emissiveIntensity: 0.6 });
+        const ledGeo = new THREE.CircleGeometry(0.025, 8);
+        const led = new THREE.Mesh(ledGeo, ledMat);
+        led.position.set(-0.1, -0.17, -0.12);
+        led.rotation.x = -Math.PI / 2;
+        drone.add(led);
+
+        // 起落架
+        const legMat = makeMat(0x4a5a6a, { roughness: 0.6, metalness: 0.1 });
+        const legPositions = [
+            [-0.35, -0.3, 0.35],
+            [0.35, -0.3, 0.35],
+            [0.35, -0.3, -0.35],
+            [-0.35, -0.3, -0.35]
+        ];
+        legPositions.forEach(pos => {
+            const legGeo = new THREE.CylinderGeometry(0.025, 0.03, 0.12, 6);
+            const leg = new THREE.Mesh(legGeo, legMat);
+            leg.position.set(pos[0], -0.3, pos[2]);
+            leg.castShadow = true;
+            drone.add(leg);
+
+            const footMat = makeMat(0x2a3a4a, { roughness: 0.8, metalness: 0 });
+            const footGeo = new THREE.CylinderGeometry(0.04, 0.05, 0.025, 6);
+            const foot = new THREE.Mesh(footGeo, footMat);
+            foot.position.set(pos[0], -0.36, pos[2]);
+            drone.add(foot);
+        });
+
+        drone.position.y = 0.1;
+        scene.add(drone);
+
+        // ============================================================
+        // CSS2D 标签
+        // ============================================================
+        const labelGroup = new THREE.Group();
+
+        PART_DATA.forEach(p => {
+            const pos = p.labelPos;
+            const div = document.createElement('div');
+            div.textContent = p.name;
+            div.style.color = '#fff';
+            div.style.fontSize = '12px';
+            div.style.fontWeight = '600';
+            div.style.fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            div.style.background = p.color + 'dd';
+            div.style.padding = '2px 12px 2px 10px';
+            div.style.borderRadius = '16px';
+            div.style.border = '1px solid rgba(255,255,255,0.08)';
+            div.style.backdropFilter = 'blur(4px)';
+            div.style.boxShadow = '0 8px 20px rgba(0,0,0,0.5)';
+            div.style.letterSpacing = '0.2px';
+            div.style.pointerEvents = 'none';
+            div.style.userSelect = 'none';
+            div.style.whiteSpace = 'nowrap';
+
+            const dot = document.createElement('span');
+            dot.style.display = 'inline-block';
+            dot.style.width = '6px';
+            dot.style.height = '6px';
+            dot.style.borderRadius = '50%';
+            dot.style.background = '#fff';
+            dot.style.marginRight = '6px';
+            dot.style.opacity = '0.6';
+            div.prepend(dot);
+
+            const label = new CSS2DObject(div);
+            label.position.set(pos[0], pos[1], pos[2]);
+            labelGroup.add(label);
+        });
+
+        scene.add(labelGroup);
+
+        // ============================================================
+        // 微粒子背景
+        // ============================================================
+        const starsGeo = new THREE.BufferGeometry();
+        const starCount = 600;
+        const starPos = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount * 3; i++) {
+            starPos[i] = (Math.random() - 0.5) * 50;
+        }
+        starsGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+        const starMat = new THREE.PointsMaterial({
+            color: 0x4a7aff,
+            size: 0.025,
+            transparent: true,
+            opacity: 0.4,
+            blending: THREE.AdditiveBlending,
+        });
+        const stars = new THREE.Points(starsGeo, starMat);
+        stars.position.y = 4;
+        scene.add(stars);
+
+        const starMat2 = new THREE.PointsMaterial({
+            color: 0xff8844,
+            size: 0.02,
+            transparent: true,
+            opacity: 0.2,
+            blending: THREE.AdditiveBlending,
+        });
+        const stars2 = new THREE.Points(starsGeo.clone(), starMat2);
+        stars2.position.y = -1;
+        stars2.position.x = 6;
+        scene.add(stars2);
+
+        // ============================================================
+        // 窗口自适应
+        // ============================================================
+        function onResize() {
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+            labelRenderer.setSize(w, h);
+        }
+        window.addEventListener('resize', onResize);
+
+        // ============================================================
+        // 动画循环
+        // ============================================================
+        let clock = new THREE.Clock();
+
+        function animate() {
+            const delta = clock.getDelta();
+            const elapsed = performance.now() / 1000;
+
+            propellers.forEach((prop, i) => {
+                const speed = 18 + (i % 2) * 2;
+                prop.rotation.y += delta * speed;
+            });
+
+            drone.position.y = 0.1 + Math.sin(elapsed * 0.6) * 0.025;
+
+            stars.rotation.y += delta * 0.006;
+            stars2.rotation.y += delta * 0.004;
+
+            controls.update();
+            renderer.render(scene, camera);
+            labelRenderer.render(scene, camera);
+
+            requestAnimationFrame(animate);
+        }
+
+        // ============================================================
+        // 启动
+        // ============================================================
+        setTimeout(() => {
+            loading.classList.add('hide');
+        }, 500);
+
+        animate();
+
+        // 交互: 点击暂停自动旋转
+        renderer.domElement.addEventListener('pointerdown', () => {
+            controls.autoRotate = false;
+            document.getElementById('hint').textContent = '🖱 拖拽旋转 · 滚轮缩放 · 点击恢复自动旋转';
+        });
+        renderer.domElement.addEventListener('pointerup', () => {
+            clearTimeout(window._rotTimer);
+            window._rotTimer = setTimeout(() => {
+                controls.autoRotate = true;
+                document.getElementById('hint').textContent = '🖱 拖拽旋转 · 滚轮缩放 · 自动旋转中';
+            }, 5000);
+        });
+        renderer.domElement.addEventListener('wheel', () => {
+            controls.autoRotate = false;
+            document.getElementById('hint').textContent = '🖱 拖拽旋转 · 滚轮缩放 · 点击恢复自动旋转';
+            clearTimeout(window._rotTimer);
+            window._rotTimer = setTimeout(() => {
+                controls.autoRotate = true;
+                document.getElementById('hint').textContent = '🖱 拖拽旋转 · 滚轮缩放 · 自动旋转中';
+            }, 5000);
+        });
+
+        console.log('🚁 3D 无人机展示已启动！');
+    </script>
+</body>
+</html>
